@@ -73,7 +73,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'contextMenus'],
+      inject: ['contextMenus'],
       apply(ctx) {
         const locale = ctx.get('locale')
         if (locale !== undefined) ctx.effect(() => locale.register(NS, { zh, en }), 'workspace-sessions: locales')
@@ -82,9 +82,10 @@ window.__ModuleLoader__.load({
         /** Report one completed switch through the shell's own notice. */
         const notify = (message, ok) => ctx.contextMenus.notify(message, ok)
 
-        // One contribution serves both the right-click menu and the "... " menu:
-        // both open the same captured `workspace` target.
-        ctx.slots.inject('contextMenu.content', () => ctx.contextMenus.register({
+        // A `workspace` contribution needs no renderer: the owner dispatches the
+        // key itself, so the same provider serves the right-click menu and the
+        // "..." menu, both of which open the same captured workspace target.
+        ctx.effect(() => ctx.contextMenus.register({
           id: 'workspace-sessions',
           target: 'workspace',
           order: 620,
@@ -97,10 +98,9 @@ window.__ModuleLoader__.load({
               return []
             }
             if (entry === undefined) return []
-            const label = entry.enabled ? t('on') : t('off')
             return [{
               id: 'toggle',
-              label,
+              label: entry.enabled ? t('on') : t('off'),
               separatorBefore: true,
               run: async () => {
                 const next = !entry.enabled
@@ -113,7 +113,7 @@ window.__ModuleLoader__.load({
               },
             }]
           },
-        }))
+        }), 'workspace-sessions: workspace menu')
       },
     }
   },
