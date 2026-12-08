@@ -1,0 +1,12 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="21" y="8.5" width="9" height="9" rx="2.5" fill="#45D9E7" />
+  <rect x="18" y="11.5" width="10.5" height="10" rx="2.5" fill="#86B8F5" />
+  <path d="M6 17.5A2.5 2.5 0 0 1 8.5 15H13.6L16 17.6H27.5A2.5 2.5 0 0 1 30 20.1V27.5A2.5 2.5 0 0 1 27.5 30H8.5A2.5 2.5 0 0 1 6 27.5Z" fill="url(#ws-folder)" />
+  <path d="M10.5 23.5H19.5" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" />
+  <defs>
+    <linearGradient id="ws-folder" x1="6" y1="15" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6DB9FB" />
+      <stop offset="1" stop-color="#3650DE" />
+    </linearGradient>
+  </defs>
+</svg>

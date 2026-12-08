@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Workspace session folders",
+    "description": "Gives every conversation in a workspace its own folder, named after the session title so a file manager or file search finds it by name. The folder's SESSION.md records the session name, creation and last-used times, the directory, and the shared-area paths. Reusable scripts, SQL, and tools at the workspace root are listed in SHARED_TOOLS.md, so a later session reads that index and reuses what exists instead of writing it again. Each workspace has its own switch in both the context menu and the \"...\" menu, so folder mode is enabled per workspace. Folder creation, the session move, title renames, and index refreshes all happen automatically, without asking the model to follow any rule. It only adds or updates the files it maintains inside the workspace, and never deletes or moves a file you or the model created."
+  }
+}

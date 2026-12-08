@@ -1,0 +1,32 @@
+# The workspace-sessions bundle patch: one Host row.
+#
+# The same row also carries the browser half: `package.json` declares
+# `dsh.client`, and the module scanner binds that half to the bare package-name
+# row below. A `.../client` subpath row would be imported by the Host instead,
+# where `window` does not exist.
+#
+# The Host half owns the durable per-workspace decisions, the folder layout, and
+# both indexes. The browser half registers the per-workspace switch into the
+# workspace context menu and its "..." menu, so every workspace is toggled on its
+# own instead of all of them following one global setting.
+#
+# Folder names lead with the local creation time and end with the session title,
+# so a file manager shows the title directly and renaming a conversation renames
+# its folder.
+- insert:
+    - id: workspace-sessions
+      name: dsh-workspace-sessions
+      config:
+        sessionsDirectory: sessions
+        sessionMetadataFile: SESSION.md
+        sessionsIndexFile: INDEX.md
+        sharedIndexFile: SHARED_TOOLS.md
+        timestampPrefix: true
+        folderTitle: true
+        renameOnTitleChange: true
+        folderTitleMaxLength: 40
+        writeIndexes: true
+        relocateOnResume: true
+        relocateLiveSessions: false
+        promptContext: true
+        debug: false
