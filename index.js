@@ -759,55 +759,55 @@ export function apply(ctx, config = {}) {
     }
   }
 
-  // The browser half asks for the current decisions and turns one workspace on
-  // or off. Registered on the shared `/api` channel, so Connection applies its
-  // own Host/Origin checks and only the owner Peer reaches the handler.
+  // The browser half asks for the current decisions and changes one workspace.
+  // `ctx.inject` defers this until the Connection carrier exists — at profile
+  // activation time it may not be mounted yet, and a one-shot lookup would
+  // silently leave the browser switch without a route.
   const routePath = '/workspace-sessions/mode'
-  try {
-    const register = ctx.get('connection')?.fetch?.register
-    if (register !== undefined) {
-      ctx.effect(() => register({
-        path: routePath,
-        methods: ['GET', 'POST'],
-        requestBody: 'buffered',
-        fetch: async (request) => {
-          try {
-            if (request.method === 'GET') {
-              const workspaces = await describeWorkspaces()
-              return json({ ok: true, workspaces })
-            }
-            const body = await request.json().catch(() => undefined)
-            const path = typeof body?.path === 'string' ? body.path : undefined
-            if (path === undefined || path.length === 0) {
-              return json({ ok: false, error: 'path is required' }, 400)
-            }
-            if (typeof body?.enabled !== 'boolean') {
-              return json({ ok: false, error: 'enabled must be a boolean' }, 400)
-            }
-            const root = resolveWorkspacePath(path)
-            if (root === undefined) {
-              return json({ ok: false, error: `unknown workspace: ${path}` }, 404)
-            }
-            await modeStore.set(root, body.enabled)
-            await withLock(async () => {
-              if (body.enabled) {
-                await mkdir(sessionsDirectoryOf(root), { recursive: true })
-                await writeSharedIndex(root)
-                await writeSessionsIndex(root, await readManifest(root))
-              }
-            })
-            return json({ ok: true, workspaces: await describeWorkspaces() })
-          } catch (error) {
-            return json({ ok: false, error: String(error?.message ?? error) }, 500)
-          }
-        },
-      }), 'workspace-sessions: mode route')
-    } else {
-      detail('connection.fetch is unavailable; the browser switch has no route')
+  ctx.inject(['connection', 'webServer'], (scope) => {
+    const register = scope.connection?.fetch?.register
+    if (register === undefined) {
+      warn('connection.fetch is unavailable; the browser switch has no route')
+      return
     }
-  } catch (error) {
-    warn(`could not register the mode route: ${String(error)}`)
-  }
+    detail(`registering ${routePath}`)
+    scope.effect(() => register({
+      path: routePath,
+      methods: ['GET', 'POST'],
+      requestBody: 'buffered',
+      fetch: async (request) => {
+        detail(`serving ${request.method} ${routePath}`)
+        try {
+          if (request.method === 'GET') {
+            return json({ ok: true, workspaces: await describeWorkspaces() })
+          }
+          const body = await request.json().catch(() => undefined)
+          const path = typeof body?.path === 'string' ? body.path : undefined
+          if (path === undefined || path.length === 0) {
+            return json({ ok: false, error: 'path is required' }, 400)
+          }
+          if (typeof body?.enabled !== 'boolean') {
+            return json({ ok: false, error: 'enabled must be a boolean' }, 400)
+          }
+          const root = resolveWorkspacePath(path)
+          if (root === undefined) {
+            return json({ ok: false, error: `unknown workspace: ${path}` }, 404)
+          }
+          await modeStore.set(root, body.enabled)
+          await withLock(async () => {
+            if (body.enabled) {
+              await mkdir(sessionsDirectoryOf(root), { recursive: true })
+              await writeSharedIndex(root)
+              await writeSessionsIndex(root, await readManifest(root))
+            }
+          })
+          return json({ ok: true, workspaces: await describeWorkspaces() })
+        } catch (error) {
+          return json({ ok: false, error: String(error?.message ?? error) }, 500)
+        }
+      },
+    }), 'workspace-sessions: mode route')
+  })
 
   /**
    * Current per-workspace decisions for the browser menu.
