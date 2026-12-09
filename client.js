@@ -100,50 +100,29 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * A rounded green check, drawn as a filled circle with a white tick.
+     * The active-mode check, carried as a self-contained data-URI image.
      *
-     * The menu renders icons in its own fixed icon column, so this glyph cannot
-     * shift when the label length changes, and every row aligns on the same
-     * baseline. The padding keeps it optically centred in that 16px cell instead
-     * of touching the row text.
+     * The menu's icon column renders a plain image for an `icon.src`, so this
+     * needs no React component and no icon-slot registration: the glyph cannot
+     * fail to mount, cannot shift with the label text, and both rows align on the
+     * same fixed column edge.
      */
-    function CheckIcon() {
-      return h('svg', {
-        viewBox: '0 0 16 16',
-        width: 16,
-        height: 16,
-        'aria-hidden': true,
-        focusable: false,
-        style: { display: 'block', flex: '0 0 auto' },
-      },
-      // Soft disc: a light halo keeps the green readable in both themes.
-      h('circle', { cx: 8, cy: 8, r: 7.25, fill: '#22c55e', fillOpacity: 0.16 }),
-      h('circle', { cx: 8, cy: 8, r: 5.75, fill: '#22c55e' }),
-      h('path', {
-        d: 'M5.3 8.15L7.15 10L10.75 6.4',
-        fill: 'none',
-        stroke: '#ffffff',
-        strokeWidth: 1.6,
-        strokeLinecap: 'round',
-        strokeLinejoin: 'round',
-      }))
-    }
+    const CHECK_SRC = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">'
+      + '<circle cx="8" cy="8" r="7.25" fill="#22c55e" fill-opacity="0.18"/>'
+      + '<circle cx="8" cy="8" r="5.75" fill="#22c55e"/>'
+      + '<path d="M5.3 8.15L7.15 10L10.75 6.4" fill="none" stroke="#ffffff" stroke-width="1.6" '
+      + 'stroke-linecap="round" stroke-linejoin="round"/>'
+      + '</svg>',
+    )}`
+
+    /** The check icon description for one action. */
+    const CHECK = { key: CHECK_ICON, src: CHECK_SRC }
 
     return {
       // Empty on purpose: a not-yet-provided service must never stall activation.
       inject: [],
       apply(ctx) {
-        // The check glyph lives in the menu's own keyed icon slot. `slots` is the
-        // one service already available at activation time. A generator body is
-        // the shipped pattern: each `yield` registers one occupant.
-        try {
-          ctx.slots.inject('contextMenu.icon', function* () {
-            yield ctx.slots.register({ name: 'contextMenu.icon', key: CHECK_ICON }, CheckIcon)
-          })
-        } catch {
-          // Without the icon slot the modes still work; only the check is lost.
-        }
-
         // Localized copy is registered whenever the locale service shows up.
         ctx.inject(['locale'], (scope) => {
           scope.effect(() => scope.locale.register(NS, { zh, en }), 'workspace-sessions: locales')
@@ -200,13 +179,13 @@ window.__ModuleLoader__.load({
                   {
                     id: 'flat',
                     label: t('flat'),
-                    ...(enabled === false ? { icon: { key: CHECK_ICON } } : {}),
+                    ...(enabled === false ? { icon: { key: CHECK_ICON, src: CHECK_SRC } } : {}),
                     run: async () => { await choose(false) },
                   },
                   {
                     id: 'per-session',
                     label: t('perSession'),
-                    ...(enabled === true ? { icon: { key: CHECK_ICON } } : {}),
+                    ...(enabled === true ? { icon: { key: CHECK_ICON, src: CHECK_SRC } } : {}),
                     run: async () => { await choose(true) },
                   },
                 ],
