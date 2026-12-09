@@ -3,46 +3,80 @@
  *
  * Adds one submenu to a workspace's context menu and "..." menu:
  *
- *   Workspace directory mode  ▸  Whole workspace
- *                                Separate folder per session
+ *   Workspace directory mode  ▸  ✓ Whole workspace
+ *                                ✓ Separate folder per session
  *
- * The chosen mode is stored by the Host half per workspace; this file reads it,
- * marks the active entry, and asks the Host to change it.
+ * The active mode carries a check mark, so the menu shows the current state
+ * instead of asking the reader to remember it. The choice is stored per
+ * workspace by the Host half; this file reads it and asks the Host to change it.
  *
- * The module declares NO plugin-level `inject`: it applies immediately and waits
- * for the menu service through `ctx.inject`, so a service that arrives later can
- * never leave this plugin stuck in a pending state.
+ * IMPORTANT: at activation time the shell has not yet provided `contextMenus` or
+ * `locale` — only `slots` exists. The plugin therefore declares no inject gate
+ * and acquires both services through `ctx.inject`, which is also why every
+ * translation is resolved lazily at menu-open time rather than at apply time.
  *
  * @module client.js
  */
 
 window.__ModuleLoader__.load({
   id: 'dsh-workspace-sessions',
-  factory() {
+  factory(require) {
+    const React = require('react')
+    const h = React.createElement
+
     /** Route the Host half serves on the shared authenticated API channel. */
     const ROUTE = '/api/workspace-sessions/mode'
 
     /** Copy namespace registered with the shell's `locale` service. */
     const NS = 'workspace-sessions'
 
+    /** Check-mark icon key, rendered by the occupant registered below. */
+    const CHECK_ICON = 'workspace-sessions.check'
+
     const zh = {
       menu: '工作区目录模式',
       flat: '工作区整体模式',
       perSession: '会话独立目录模式',
-      doneFlat: '{title}：改为工作区整体模式',
-      donePerSession: '{title}：改为会话独立目录模式',
+      flatHint: '所有会话共用工作区根目录',
+      perSessionHint: '每个会话使用独立子文件夹',
+      doneFlat: '已切换为工作区整体模式：{title}',
+      donePerSession: '已切换为会话独立目录模式：{title}',
       failed: '工作区目录模式切换失败',
     }
     const en = {
       menu: 'Workspace directory mode',
       flat: 'Whole workspace',
       perSession: 'Separate folder per session',
-      doneFlat: '{title}: whole workspace mode',
-      donePerSession: '{title}: separate folder per session',
+      flatHint: 'Every session shares the workspace root',
+      perSessionHint: 'Each session gets its own subfolder',
+      doneFlat: 'Switched to whole workspace mode: {title}',
+      donePerSession: 'Switched to a folder per session: {title}',
       failed: 'Could not change the workspace directory mode',
     }
 
-    /** Read one route response, surfacing the Host's own error text. */
+    /** Pick the dictionary matching the page language. */
+    const preferred = () => {
+      try {
+        return String(navigator.language ?? '').toLowerCase().startsWith('zh') ? zh : en
+      } catch {
+        return zh
+      }
+    }
+
+    /** Resolve one key, preferring the shell's locale service when present. */
+    const translate = (ctx, key, vars) => {
+      try {
+        const locale = ctx.get('locale')
+        if (locale !== undefined) return locale.bind(NS)(key, vars)
+      } catch {
+        // A missing or late locale service must not break the menu.
+      }
+      const dict = preferred()
+      const template = dict[key] ?? en[key] ?? key
+      return template.replace(/\{(\w+)\}/g, (_match, name) => String(vars?.[name] ?? ''))
+    }
+
+    /** One GET or POST against the Host route, surfacing its own error text. */
     async function call(method, body) {
       const response = await fetch(ROUTE, {
         method,
@@ -56,13 +90,8 @@ window.__ModuleLoader__.load({
       return parsed
     }
 
-    /**
-     * Compare two workspace paths the way the Host does.
-     * @param left - first path.
-     * @param right - second path.
-     * @returns whether both name the same directory.
-     */
-    function samePath(left, right) {
+    /** Compare two workspace paths the way the Host does. */
+    const samePath = (left, right) => {
       const normalize = value => String(value ?? '')
         .replace(/\\/g, '/')
         .replace(/\/+$/, '')
@@ -70,53 +99,85 @@ window.__ModuleLoader__.load({
       return normalize(left) === normalize(right)
     }
 
-    /** Fill `{name}` placeholders when the locale service is absent. */
-    function fill(dict, key, vars) {
-      const template = dict[key] ?? key
-      return template.replace(/\{(\w+)\}/g, (_match, name) => String(vars?.[name] ?? ''))
+    /** A theme-inheriting check mark; `currentColor` keeps it correct in both themes. */
+    function CheckIcon() {
+      return h('svg', {
+        viewBox: '0 0 16 16',
+        width: 16,
+        height: 16,
+        fill: 'none',
+        'aria-hidden': true,
+        focusable: false,
+      }, h('path', {
+        d: 'M3.2 8.4L6.4 11.5L12.8 4.8',
+        stroke: 'currentColor',
+        strokeWidth: 1.8,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+      }))
     }
 
     return {
-      // Deliberately empty: a pending service must not keep this plugin inactive.
+      // Empty on purpose: a not-yet-provided service must never stall activation.
       inject: [],
       apply(ctx) {
-        const locale = ctx.get('locale')
-        if (locale !== undefined) ctx.effect(() => locale.register(NS, { zh, en }), 'workspace-sessions: locales')
-        const t = locale === undefined ? (key, vars) => fill(en, key, vars) : locale.bind(NS)
+        // The check glyph lives in the menu's own keyed icon slot. `slots` is the
+        // one service already available at activation time. A generator body is
+        // the shipped pattern: each `yield` registers one occupant.
+        try {
+          ctx.slots.inject('contextMenu.icon', function* () {
+            yield ctx.slots.register({ name: 'contextMenu.icon', key: CHECK_ICON }, CheckIcon)
+          })
+        } catch {
+          // Without the icon slot the modes still work; only the check is lost.
+        }
 
-        // The menu is registered once its service exists, whenever that happens.
+        // Localized copy is registered whenever the locale service shows up.
+        ctx.inject(['locale'], (scope) => {
+          scope.effect(() => scope.locale.register(NS, { zh, en }), 'workspace-sessions: locales')
+        })
+
+        // The menu is registered whenever its service shows up.
         ctx.inject(['contextMenus'], (scope) => {
           const menus = scope.contextMenus
           if (menus === undefined) return
-          /** Report one completed change through the shell's own notice. */
-          const notify = (message, ok) => menus.notify(message, ok)
 
           scope.effect(() => menus.register({
             id: 'workspace-sessions',
             target: 'workspace',
             order: 620,
             resolve: async (target) => {
-              let entry
+              const t = (key, vars) => translate(ctx, key, vars)
+              const path = typeof target?.path === 'string' ? target.path : undefined
+              if (path === undefined) return []
+
+              // A failed read still offers both modes, just without a check:
+              // hiding the menu entirely would look like the feature vanished.
+              // A successful read that does not list this workspace is different:
+              // the menu simply does not belong to it.
+              let enabled
+              let title = typeof target?.displayTitle === 'string' ? target.displayTitle : ''
               try {
                 const result = await call('GET')
-                entry = (result.workspaces ?? []).find(candidate => samePath(candidate.path, target.path))
+                const entry = (result.workspaces ?? []).find(candidate => samePath(candidate.path, path))
+                if (entry === undefined) return []
+                enabled = entry.enabled === true
+                if (typeof entry.title === 'string' && entry.title.length > 0) title = entry.title
               } catch {
-                return []
+                enabled = undefined
               }
-              if (entry === undefined) return []
 
-              const choose = async (enabled) => {
+              const choose = async next => {
                 try {
-                  await call('POST', { path: entry.path, enabled })
-                  notify(t(enabled ? 'donePerSession' : 'doneFlat', { title: entry.title }), true)
+                  await call('POST', { path, enabled: next })
+                  menus.notify(t(next ? 'donePerSession' : 'doneFlat', { title }), true)
                 } catch (error) {
-                  notify(`${t('failed')}: ${String(error?.message ?? error)}`, false)
+                  menus.notify(`${t('failed')}: ${String(error?.message ?? error)}`, false)
                 }
               }
 
-              // Two mutually exclusive modes, so a disabled entry marks the
-              // active one instead of a separate check line: the menu shows
-              // which mode is in force and one click switches to the other.
+              // Exactly one mode is in force, so only the active entry carries the
+              // check mark; both stay clickable so the menu never looks broken.
               return [{
                 id: 'mode',
                 label: t('menu'),
@@ -125,13 +186,13 @@ window.__ModuleLoader__.load({
                   {
                     id: 'flat',
                     label: t('flat'),
-                    disabled: !entry.enabled,
+                    ...(enabled === false ? { icon: { key: CHECK_ICON } } : {}),
                     run: async () => { await choose(false) },
                   },
                   {
                     id: 'per-session',
                     label: t('perSession'),
-                    disabled: entry.enabled,
+                    ...(enabled === true ? { icon: { key: CHECK_ICON } } : {}),
                     run: async () => { await choose(true) },
                   },
                 ],
