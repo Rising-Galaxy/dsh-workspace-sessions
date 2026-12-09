@@ -30,8 +30,19 @@ window.__ModuleLoader__.load({
     /** Copy namespace registered with the shell's `locale` service. */
     const NS = 'workspace-sessions'
 
-    /** Check-mark icon key, rendered by the occupant registered below. */
+    /** Check-mark icon key, kept for the icon description of the active row. */
     const CHECK_ICON = 'workspace-sessions.check'
+
+    /**
+     * Text markers for the two states.
+     *
+     * Both use the same width so the two rows align whether or not one of them
+     * is active: a check for the mode in force, and a space of equal width for
+     * the other. Emoji variation selectors are avoided so the glyph renders as a
+     * plain check on every platform instead of a colour emoji.
+     */
+    const ACTIVE_PREFIX = '\u2713 '
+    const IDLE_PREFIX = '\u2007\u2007'
 
     const zh = {
       menu: '工作区目录模式',
@@ -167,10 +178,14 @@ window.__ModuleLoader__.load({
                 }
               }
 
-              // Exactly one mode is in force. The active entry carries the green
-              // check in the menu's own icon column: that column has a fixed
-              // width, so the glyph never shifts with the label text and both
-              // rows stay aligned on the same edge.
+              // Exactly one mode is in force, and the state rides the label text.
+              //
+              // The menu renders an icon only when that exact key has a renderer
+              // in the icon slot, and an unrendered icon draws nothing at all —
+              // which is why an icon-only marker could silently vanish. A text
+              // marker always renders, and a fixed-width prefix keeps both rows
+              // aligned regardless of which one is active.
+              const row = (active, text) => (active ? `${ACTIVE_PREFIX}${text}` : `${IDLE_PREFIX}${text}`)
               return [{
                 id: 'mode',
                 label: t('menu'),
@@ -178,14 +193,12 @@ window.__ModuleLoader__.load({
                 children: [
                   {
                     id: 'flat',
-                    label: t('flat'),
-                    ...(enabled === false ? { icon: { key: CHECK_ICON, src: CHECK_SRC } } : {}),
+                    label: row(enabled === false, t('flat')),
                     run: async () => { await choose(false) },
                   },
                   {
                     id: 'per-session',
-                    label: t('perSession'),
-                    ...(enabled === true ? { icon: { key: CHECK_ICON, src: CHECK_SRC } } : {}),
+                    label: row(enabled === true, t('perSession')),
                     run: async () => { await choose(true) },
                   },
                 ],
