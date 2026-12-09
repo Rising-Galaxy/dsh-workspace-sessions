@@ -1,0 +1,40 @@
+<svg width="640" height="300" viewBox="0 0 640 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="640" height="300" fill="#0F1115" />
+
+  <!-- Left: the workspace row with its menu open -->
+  <g>
+    <rect x="24" y="40" width="248" height="40" rx="9" fill="#1B1F27" />
+    <rect x="36" y="52" width="16" height="16" rx="4" fill="#6DB9FB" />
+    <rect x="62" y="55" width="120" height="10" rx="5" fill="#4A5364" />
+    <circle cx="246" cy="60" r="2" fill="#8A93A6" />
+    <circle cx="254" cy="60" r="2" fill="#8A93A6" />
+    <circle cx="262" cy="60" r="2" fill="#8A93A6" />
+
+    <!-- menu panel -->
+    <rect x="120" y="88" width="196" height="150" rx="12" fill="#20252F" stroke="#2E3542" stroke-width="1.5" />
+    <rect x="136" y="104" width="86" height="10" rx="5" fill="#5B6478" />
+    <rect x="136" y="128" width="108" height="10" rx="5" fill="#5B6478" />
+    <rect x="134" y="150" width="168" height="1" fill="#2E3542" />
+    <!-- submenu row, highlighted -->
+    <rect x="130" y="160" width="176" height="30" rx="7" fill="#2C3444" />
+    <rect x="140" y="170" width="118" height="10" rx="5" fill="#C9D2E3" />
+    <path d="M292 171L298 175L292 179" stroke="#8A93A6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+    <!-- separator -->
+    <rect x="134" y="200" width="168" height="1" fill="#2E3542" />
+    <rect x="140" y="214" width="92" height="10" rx="5" fill="#5B6478" />
+  </g>
+
+  <!-- Right: the mode submenu -->
+  <g>
+    <rect x="330" y="150" width="286" height="92" rx="12" fill="#20252F" stroke="#2E3542" stroke-width="1.5" />
+    <!-- active row with check -->
+    <rect x="342" y="162" width="262" height="30" rx="7" fill="#26313F" />
+    <!-- rounded green check -->
+    <circle cx="360" cy="177" r="9.5" fill="#22c55e" fill-opacity="0.18" />
+    <circle cx="360" cy="177" r="7.5" fill="#22c55e" />
+    <path d="M356.6 177.2L359.1 179.7L363.6 175.2" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+    <rect x="378" y="172" width="120" height="10" rx="5" fill="#DCE4F2" />
+    <!-- idle row -->
+    <rect x="378" y="206" width="132" height="10" rx="5" fill="#7C8699" />
+  </g>
+</svg>

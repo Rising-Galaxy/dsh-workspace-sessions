@@ -62,6 +62,13 @@ const ctx = {
       return () => {}
     },
   },
+  // Cordis defers a scoped plugin until its injected services exist; the stub
+  // runs the body immediately, which is what "already mounted" looks like.
+  inject(names, callback) {
+    const scope = { ...ctx, connection: ctx.get('connection') }
+    callback(scope)
+    return () => {}
+  },
   workingDirectory: workingDirectoryStub,
   effect(execute) {
     disposeEffect = execute()
@@ -213,8 +220,13 @@ if (illegal === undefined) throw new Error('an illegal-character title must stil
 if (/[<>:"/\\|?*]/.test(illegal)) throw new Error(`folder name still carries an illegal character: ${illegal}`)
 
 // --- the per-workspace switch ------------------------------------------------
-const route = routes.find(candidate => candidate.path === '/workspace-sessions/mode')
-if (route === undefined) throw new Error('the mode route was not registered')
+// An exact Fetch route is matched against the request pathname, so it must carry
+// the `/api` prefix; a bare path would never be reached and the browser request
+// would fall through to the generic channel as unauthorized.
+const route = routes.find(candidate => candidate.path === '/api/workspace-sessions/mode')
+if (route === undefined) {
+  throw new Error(`the mode route was not registered with its /api prefix: ${JSON.stringify(routes.map(candidate => candidate.path))}`)
+}
 if (!route.methods.includes('GET') || !route.methods.includes('POST')) throw new Error('the route must accept GET and POST')
 
 const get = async () => (await route.fetch(new Request('http://local/api/workspace-sessions/mode', { method: 'GET' }))).json()
@@ -231,7 +243,6 @@ const otherEntry = initial.workspaces.find(entry => entry.path === other)
 if (defaultEntry === undefined || otherEntry === undefined) throw new Error('GET must list every workspace')
 if (defaultEntry.enabled !== true) throw new Error('the default workspace starts enabled')
 if (otherEntry.enabled !== false) throw new Error('another workspace starts disabled until turned on')
-
 // An unknown path must be refused so a crafted request cannot write outside the catalog.
 const rejected = await post({ path: join(tmpdir(), 'not-a-workspace'), enabled: true })
 if (rejected.ok !== false) throw new Error('an unknown workspace must be refused')

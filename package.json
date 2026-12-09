@@ -3,7 +3,7 @@
   "version": "1.1.0",
   "private": false,
   "type": "module",
-  "description": "Give every conversation its own folder inside a workspace, named after the session title, and keep an index of the reusable scripts at the workspace root. Each workspace picks its directory mode from a submenu in its context menu.",
+  "description": "Give every conversation its own folder inside a workspace, named after the session title, and collect the reusable scripts at the workspace root into one index. Each workspace switches directory mode from its context menu.",
   "main": "./index.js",
   "exports": {
     ".": "./index.js",
@@ -20,9 +20,9 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
+    "docs",
     "README.md",
     "README.zh.md",
-    "docs",
     "LICENSE"
   ],
   "icon": "./icon.svg",
@@ -32,15 +32,26 @@
     "deepseek-harness",
     "workspace",
     "session",
-    "folder",
     "session-folders",
-    "context-menu"
+    "folder-per-session",
+    "context-menu",
+    "shared-tools",
+    "reuse"
   ],
   "engines": {
-    "dsh": ">=0.2.2-rc.1 <0.3.0"
+    "dsh": ">=0.2.2-rc.1 <0.3.0",
+    "node": "^22.19.0 || >=24.0.0"
   },
   "license": "MIT",
   "author": "Rising-Galaxy",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rising-Galaxy/dsh-workspace-sessions.git"
+  },
+  "homepage": "https://github.com/Rising-Galaxy/dsh-workspace-sessions#readme",
+  "bugs": {
+    "url": "https://github.com/Rising-Galaxy/dsh-workspace-sessions/issues"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
