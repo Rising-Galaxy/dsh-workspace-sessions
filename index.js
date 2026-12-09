@@ -763,7 +763,12 @@ export function apply(ctx, config = {}) {
   // `ctx.inject` defers this until the Connection carrier exists — at profile
   // activation time it may not be mounted yet, and a one-shot lookup would
   // silently leave the browser switch without a route.
-  const routePath = '/workspace-sessions/mode'
+  //
+  // An exact Fetch route is matched against the request pathname itself, so the
+  // path must carry the `/api` prefix: a bare `/workspace-sessions/mode` would
+  // never be reached, and every browser request would fall through to the
+  // generic channel and come back unauthorized.
+  const routePath = '/api/workspace-sessions/mode'
   ctx.inject(['connection', 'webServer'], (scope) => {
     const register = scope.connection?.fetch?.register
     if (register === undefined) {
@@ -780,7 +785,8 @@ export function apply(ctx, config = {}) {
         try {
           if (request.method === 'GET') {
             return json({ ok: true, workspaces: await describeWorkspaces() })
-          }          const body = await request.json().catch(() => undefined)
+          }
+          const body = await request.json().catch(() => undefined)
           const path = typeof body?.path === 'string' ? body.path : undefined
           if (path === undefined || path.length === 0) {
             return json({ ok: false, error: 'path is required' }, 400)

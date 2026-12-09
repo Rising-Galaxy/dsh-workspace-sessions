@@ -33,9 +33,6 @@ window.__ModuleLoader__.load({
     /** Check-mark icon key, rendered by the occupant registered below. */
     const CHECK_ICON = 'workspace-sessions.check'
 
-    /** Leading mark that survives even when the icon slot does not render. */
-    const CHECK_TEXT = '✓'
-
     const zh = {
       menu: '工作区目录模式',
       flat: '工作区整体模式',
@@ -102,19 +99,31 @@ window.__ModuleLoader__.load({
       return normalize(left) === normalize(right)
     }
 
-    /** A theme-inheriting check mark; `currentColor` keeps it correct in both themes. */
+    /**
+     * A rounded green check, drawn as a filled circle with a white tick.
+     *
+     * The menu renders icons in its own fixed icon column, so this glyph cannot
+     * shift when the label length changes, and every row aligns on the same
+     * baseline. The padding keeps it optically centred in that 16px cell instead
+     * of touching the row text.
+     */
     function CheckIcon() {
       return h('svg', {
         viewBox: '0 0 16 16',
         width: 16,
         height: 16,
-        fill: 'none',
         'aria-hidden': true,
         focusable: false,
-      }, h('path', {
-        d: 'M3.2 8.4L6.4 11.5L12.8 4.8',
-        stroke: 'currentColor',
-        strokeWidth: 1.8,
+        style: { display: 'block', flex: '0 0 auto' },
+      },
+      // Soft disc: a light halo keeps the green readable in both themes.
+      h('circle', { cx: 8, cy: 8, r: 7.25, fill: '#22c55e', fillOpacity: 0.16 }),
+      h('circle', { cx: 8, cy: 8, r: 5.75, fill: '#22c55e' }),
+      h('path', {
+        d: 'M5.3 8.15L7.15 10L10.75 6.4',
+        fill: 'none',
+        stroke: '#ffffff',
+        strokeWidth: 1.6,
         strokeLinecap: 'round',
         strokeLinejoin: 'round',
       }))
@@ -179,11 +188,10 @@ window.__ModuleLoader__.load({
                 }
               }
 
-              // Exactly one mode is in force. The active entry carries both a
-              // leading check glyph in its label and the icon key, so the state
-              // stays visible even if the icon slot does not render. The glyph is
-              // chosen by the mode state, never by the label text.
-              const mark = (active, label) => (active ? `${CHECK_TEXT} ${label}` : label)
+              // Exactly one mode is in force. The active entry carries the green
+              // check in the menu's own icon column: that column has a fixed
+              // width, so the glyph never shifts with the label text and both
+              // rows stay aligned on the same edge.
               return [{
                 id: 'mode',
                 label: t('menu'),
@@ -191,13 +199,13 @@ window.__ModuleLoader__.load({
                 children: [
                   {
                     id: 'flat',
-                    label: mark(enabled === false, t('flat')),
+                    label: t('flat'),
                     ...(enabled === false ? { icon: { key: CHECK_ICON } } : {}),
                     run: async () => { await choose(false) },
                   },
                   {
                     id: 'per-session',
-                    label: mark(enabled === true, t('perSession')),
+                    label: t('perSession'),
                     ...(enabled === true ? { icon: { key: CHECK_ICON } } : {}),
                     run: async () => { await choose(true) },
                   },
