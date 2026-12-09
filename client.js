@@ -9,8 +9,9 @@
  * The chosen mode is stored by the Host half per workspace; this file reads it,
  * marks the active entry, and asks the Host to change it.
  *
- * Loaded through `window.__ModuleLoader__`, so React and the shell services come
- * from the browser module table and nothing is installed twice.
+ * The module declares NO plugin-level `inject`: it applies immediately and waits
+ * for the menu service through `ctx.inject`, so a service that arrives later can
+ * never leave this plugin stuck in a pending state.
  *
  * @module client.js
  */
@@ -76,65 +77,68 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['contextMenus'],
+      // Deliberately empty: a pending service must not keep this plugin inactive.
+      inject: [],
       apply(ctx) {
         const locale = ctx.get('locale')
         if (locale !== undefined) ctx.effect(() => locale.register(NS, { zh, en }), 'workspace-sessions: locales')
         const t = locale === undefined ? (key, vars) => fill(en, key, vars) : locale.bind(NS)
 
-        /** Report one completed change through the shell's own notice. */
-        const notify = (message, ok) => ctx.contextMenus.notify(message, ok)
+        // The menu is registered once its service exists, whenever that happens.
+        ctx.inject(['contextMenus'], (scope) => {
+          const menus = scope.contextMenus
+          if (menus === undefined) return
+          /** Report one completed change through the shell's own notice. */
+          const notify = (message, ok) => menus.notify(message, ok)
 
-        // A `workspace` contribution needs no renderer: the owner dispatches the
-        // key itself, so the same provider serves the right-click menu and the
-        // "..." menu, both of which open the same captured workspace target.
-        ctx.effect(() => ctx.contextMenus.register({
-          id: 'workspace-sessions',
-          target: 'workspace',
-          order: 620,
-          resolve: async (target) => {
-            let entry
-            try {
-              const result = await call('GET')
-              entry = (result.workspaces ?? []).find(candidate => samePath(candidate.path, target.path))
-            } catch {
-              return []
-            }
-            if (entry === undefined) return []
-
-            const choose = async (enabled) => {
+          scope.effect(() => menus.register({
+            id: 'workspace-sessions',
+            target: 'workspace',
+            order: 620,
+            resolve: async (target) => {
+              let entry
               try {
-                await call('POST', { path: entry.path, enabled })
-                notify(t(enabled ? 'donePerSession' : 'doneFlat', { title: entry.title }), true)
-              } catch (error) {
-                notify(`${t('failed')}: ${String(error?.message ?? error)}`, false)
+                const result = await call('GET')
+                entry = (result.workspaces ?? []).find(candidate => samePath(candidate.path, target.path))
+              } catch {
+                return []
               }
-            }
+              if (entry === undefined) return []
 
-            // Two mutually exclusive modes, so a disabled entry marks the active
-            // one instead of a separate check line: the menu shows which mode is
-            // in force and one click switches to the other.
-            return [{
-              id: 'mode',
-              label: t('menu'),
-              separatorBefore: true,
-              children: [
-                {
-                  id: 'flat',
-                  label: t('flat'),
-                  disabled: !entry.enabled,
-                  run: async () => { await choose(false) },
-                },
-                {
-                  id: 'per-session',
-                  label: t('perSession'),
-                  disabled: entry.enabled,
-                  run: async () => { await choose(true) },
-                },
-              ],
-            }]
-          },
-        }), 'workspace-sessions: workspace menu')
+              const choose = async (enabled) => {
+                try {
+                  await call('POST', { path: entry.path, enabled })
+                  notify(t(enabled ? 'donePerSession' : 'doneFlat', { title: entry.title }), true)
+                } catch (error) {
+                  notify(`${t('failed')}: ${String(error?.message ?? error)}`, false)
+                }
+              }
+
+              // Two mutually exclusive modes, so a disabled entry marks the
+              // active one instead of a separate check line: the menu shows
+              // which mode is in force and one click switches to the other.
+              return [{
+                id: 'mode',
+                label: t('menu'),
+                separatorBefore: true,
+                children: [
+                  {
+                    id: 'flat',
+                    label: t('flat'),
+                    disabled: !entry.enabled,
+                    run: async () => { await choose(false) },
+                  },
+                  {
+                    id: 'per-session',
+                    label: t('perSession'),
+                    disabled: entry.enabled,
+                    run: async () => { await choose(true) },
+                  },
+                ],
+              }]
+            },
+          }), 'workspace-sessions: workspace menu')
+        })
       },
     }
   },

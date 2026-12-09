@@ -3,7 +3,7 @@
   "version": "1.1.0",
   "private": false,
   "type": "module",
-  "description": "Give every conversation its own folder inside a workspace, named after the session title, and keep an index of the reusable scripts at the workspace root. Each workspace has its own switch, reachable from its context menu.",
+  "description": "Give every conversation its own folder inside a workspace, named after the session title, and keep an index of the reusable scripts at the workspace root. Each workspace picks its directory mode from a submenu in its context menu.",
   "main": "./index.js",
   "exports": {
     ".": "./index.js",
@@ -49,7 +49,6 @@
       "platform": "web",
       "immediately": true,
       "inject": [
-        "@deepseek-ai/dsh-client-ui-workspace",
         "@deepseek-ai/dsh-client-ui-context-menu"
       ]
     }

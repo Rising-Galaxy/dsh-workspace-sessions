@@ -780,8 +780,7 @@ export function apply(ctx, config = {}) {
         try {
           if (request.method === 'GET') {
             return json({ ok: true, workspaces: await describeWorkspaces() })
-          }
-          const body = await request.json().catch(() => undefined)
+          }          const body = await request.json().catch(() => undefined)
           const path = typeof body?.path === 'string' ? body.path : undefined
           if (path === undefined || path.length === 0) {
             return json({ ok: false, error: 'path is required' }, 400)
