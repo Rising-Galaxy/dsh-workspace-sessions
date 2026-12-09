@@ -33,6 +33,9 @@ window.__ModuleLoader__.load({
     /** Check-mark icon key, rendered by the occupant registered below. */
     const CHECK_ICON = 'workspace-sessions.check'
 
+    /** Leading mark that survives even when the icon slot does not render. */
+    const CHECK_TEXT = '✓'
+
     const zh = {
       menu: '工作区目录模式',
       flat: '工作区整体模式',
@@ -176,8 +179,11 @@ window.__ModuleLoader__.load({
                 }
               }
 
-              // Exactly one mode is in force, so only the active entry carries the
-              // check mark; both stay clickable so the menu never looks broken.
+              // Exactly one mode is in force. The active entry carries both a
+              // leading check glyph in its label and the icon key, so the state
+              // stays visible even if the icon slot does not render. The glyph is
+              // chosen by the mode state, never by the label text.
+              const mark = (active, label) => (active ? `${CHECK_TEXT} ${label}` : label)
               return [{
                 id: 'mode',
                 label: t('menu'),
@@ -185,13 +191,13 @@ window.__ModuleLoader__.load({
                 children: [
                   {
                     id: 'flat',
-                    label: t('flat'),
+                    label: mark(enabled === false, t('flat')),
                     ...(enabled === false ? { icon: { key: CHECK_ICON } } : {}),
                     run: async () => { await choose(false) },
                   },
                   {
                     id: 'per-session',
-                    label: t('perSession'),
+                    label: mark(enabled === true, t('perSession')),
                     ...(enabled === true ? { icon: { key: CHECK_ICON } } : {}),
                     run: async () => { await choose(true) },
                   },
