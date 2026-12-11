@@ -1,6 +1,6 @@
 {
   "name": "dsh-workspace-sessions",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": false,
   "type": "module",
   "description": "Give every conversation its own folder inside a workspace, named after the session title, and collect the reusable scripts at the workspace root into one index. Each workspace switches directory mode from its context menu.",
@@ -40,7 +40,7 @@
   ],
   "engines": {
     "dsh": ">=0.2.2-rc.1 <0.3.0",
-    "node": "^22.19.0 || >=24.0.0"
+    "node": ">=20.11.0"
   },
   "license": "MIT",
   "author": "Rising-Galaxy",
